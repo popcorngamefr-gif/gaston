@@ -33,8 +33,8 @@ The same checks run automatically on every pull request.
 
 1. Bump the version in `moteur/package.json`.
 2. Add the changes to `nouveautes.json` (shown in the app after the update).
-3. Push a tag with the same number: `git tag v2.6.1 && git push origin v2.6.1`.
-4. GitHub builds the apps and publishes the release.
+3. Merge into `main`.
+4. GitHub builds the apps, creates the `v<version>` tag and publishes the release.
 
 ## Français
 
@@ -67,5 +67,5 @@ Les mêmes vérifications tournent automatiquement sur chaque demande de modific
 
 1. Change la version dans `moteur/package.json`.
 2. Ajoute les nouveautés dans `nouveautes.json` (elles s'affichent dans l'app après la mise à jour).
-3. Pousse un tag du même numéro : `git tag v2.6.1 && git push origin v2.6.1`.
-4. GitHub fabrique l'app et publie la version tout seul.
+3. Fusionne dans `main`.
+4. GitHub fabrique les apps, crée le tag `v<version>` et publie la version tout seul.

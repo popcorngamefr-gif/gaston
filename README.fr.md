@@ -126,7 +126,7 @@ scripts/        fabrication de l'app et vérification des données perso
 Les fichiers que tu télécharges ne sont pas fabriqués sur l'ordinateur de quelqu'un : **GitHub les fabrique à partir de ce code**, de façon visible.
 
 - À chaque modification, l'action [Tests](.github/workflows/tests.yml) vérifie qu'aucune donnée perso n'est entrée dans le code et lance les tests.
-- À chaque nouvelle version (un tag comme `v2.6.0`), l'action [Version](.github/workflows/version.yml) fabrique les apps Mac et Windows sur un serveur de GitHub, puis publie les deux zips, la mise à jour `.gaston` et leurs empreintes `SHA256SUMS.txt`.
+- Quand le numéro de version change dans `moteur/package.json`, l'action [Version](.github/workflows/version.yml) fabrique les apps Mac et Windows sur un serveur de GitHub, puis crée le tag et publie les deux zips, la mise à jour `.gaston` et leurs empreintes `SHA256SUMS.txt`.
 
 Tu peux aussi la fabriquer toi-même :
 

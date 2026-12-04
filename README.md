@@ -130,7 +130,7 @@ The code and its comments are in French. That is on purpose: Gaston is also mean
 The files you download are not built on someone's laptop: **GitHub builds them from this code**, in the open.
 
 - On every change, the [Tests](.github/workflows/tests.yml) workflow checks that no personal data entered the code and runs the tests.
-- On every new version (a tag like `v2.6.0`), the [Version](.github/workflows/version.yml) workflow builds the Mac and Windows apps on a GitHub server, then publishes both zips, the `.gaston` update file and their `SHA256SUMS.txt` fingerprints.
+- When the version number changes in `moteur/package.json`, the [Version](.github/workflows/version.yml) workflow builds the Mac and Windows apps on a GitHub server, then tags it and publishes both zips, the `.gaston` update file and their `SHA256SUMS.txt` fingerprints.
 
 Check a download: `shasum -a 256 -c SHA256SUMS.txt` (Mac) or `Get-FileHash` (Windows).
 

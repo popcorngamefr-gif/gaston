@@ -1,14 +1,21 @@
-# Publie une version : pousse un tag v2.5.0 (identique à moteur/package.json)
-# et GitHub fabrique Gaston pour Mac et Windows, puis publie la version.
+# Publie une version de Gaston, toute seule.
+# Quand le numéro de version change dans moteur/package.json sur main, GitHub fabrique
+# les apps Mac et Windows, crée le tag v<version> et publie la page de la version.
+# Si cette version est déjà publiée, rien ne se passe.
 name: Version
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['moteur/package.json']
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: version
+  cancel-in-progress: false
 
 jobs:
   fabriquer:
@@ -19,40 +26,44 @@ jobs:
         with:
           node-version: 20
 
-      - name: Le tag correspond à la version du moteur
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Cette version est-elle déjà publiée ?
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           V=$(node -p "require('./moteur/package.json').version")
-          if [ "v$V" != "$GITHUB_REF_NAME" ]; then
-            echo "Le tag $GITHUB_REF_NAME ne correspond pas à moteur/package.json ($V)."; exit 1
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" >/dev/null 2>&1; then
+            echo "La version $V est déjà publiée : rien à faire."
+            echo "nouvelle=non" >> "$GITHUB_OUTPUT"
+          else
+            echo "nouvelle=oui" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Tests du moteur
+        if: steps.version.outputs.nouvelle == 'oui'
         working-directory: moteur
         run: npm test
 
       - uses: actions/cache@v4
+        if: steps.version.outputs.nouvelle == 'oui'
         with:
           path: .cache
           key: electron-${{ hashFiles('scripts/fabriquer.sh') }}
 
       - name: Fabriquer Gaston pour Mac et Windows
+        if: steps.version.outputs.nouvelle == 'oui'
         run: bash scripts/fabriquer.sh
         env:
           GASTON_MOTS_INTERDITS: ${{ secrets.GASTON_MOTS_INTERDITS }}
 
-      - name: Garder les fichiers (lancement manuel)
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: gaston
-          path: dist/*
-
       - name: Publier la version
-        if: startsWith(github.ref, 'refs/tags/')
+        if: steps.version.outputs.nouvelle == 'oui'
         env:
           GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.version.outputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* \
-            --title "Gaston ${GITHUB_REF_NAME#v}" \
+          gh release create "v$V" dist/* \
+            --target "$GITHUB_SHA" \
+            --title "Gaston $V" \
             --notes-file .github/notes-de-version.md
