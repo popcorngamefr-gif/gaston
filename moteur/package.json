@@ -1,0 +1,14 @@
+{
+  "name": "gaston-moteur",
+  "version": "2.6.0",
+  "private": true,
+  "description": "Le moteur de Gaston : serveur local, cerveau (Ollama), oreilles (Whisper), voix et interface. Mac et Windows.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/partage.js && node test/windows.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

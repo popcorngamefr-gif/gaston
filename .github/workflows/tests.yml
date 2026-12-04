@@ -1,0 +1,28 @@
+# Sur chaque modification : vérifie qu'aucune donnée perso n'est entrée, puis lance les tests.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Aucune donnée perso dans les sources
+        run: bash scripts/verifier-partage.sh
+        env:
+          GASTON_MOTS_INTERDITS: ${{ secrets.GASTON_MOTS_INTERDITS }}
+      - name: Les scripts sont lisibles par bash
+        run: for f in scripts/*.sh installation/*.sh moteur/voix/*.sh; do bash -n "$f"; done
+      - name: Tests du moteur
+        working-directory: moteur
+        run: npm test

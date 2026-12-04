@@ -1,0 +1,8 @@
+{
+  "name": "gaston",
+  "productName": "Gaston",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Gaston, ton daron numérique : assistant vocal 100 % local.",
+  "main": "main.js"
+}

@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gaston</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="neo.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+</head>
+<body data-phase="repos">
+<header class="top">
+  <div class="brand"><span id="brandName">Gaston</span><small id="brandSub">ton assistant local</small></div>
+  <div class="services" id="services" aria-live="polite"></div>
+  <button class="icon-btn" id="btnReglages" aria-expanded="false" aria-controls="reglages" title="Réglages">⚙</button>
+</header>
+
+<main class="stage">
+  <div class="scene">
+    <button class="badge" id="orb" aria-label="Parler à Gaston">
+      <canvas id="avatar" aria-hidden="true"></canvas>
+      <canvas id="visage3d" aria-hidden="true" hidden></canvas>
+    </button>
+    <div class="bulle" id="bulle" hidden></div>
+  </div>
+
+  <p class="hint" id="hint">Clique sur Gaston, ou maintiens la barre espace, et parle.</p>
+
+  <div class="modes" role="radiogroup" aria-label="Façon de parler">
+    <button role="radio" aria-checked="true" data-mode="bouton" class="mode on">Bouton</button>
+    <button role="radio" aria-checked="false" data-mode="mains" class="mode">Mains libres</button>
+  </div>
+
+  <div class="confirm" id="confirm" hidden>
+    <span id="confirmText"></span>
+    <button id="confirmOui">Oui, vas-y</button>
+    <button id="confirmNon" class="ghost">Non</button>
+  </div>
+
+  <details class="histo" id="histo">
+    <summary>Ce qu'on s'est dit</summary>
+    <section class="chat" id="chat" aria-live="polite"></section>
+  </details>
+
+  <form class="typer" id="typer" autocomplete="off">
+    <input id="typerInput" placeholder="Ou écris-lui…" aria-label="Message écrit">
+    <button>Envoyer</button>
+  </form>
+</main>
+
+<aside class="drawer" id="reglages" hidden>
+  <div class="drawer-head">
+    <h2>Réglages</h2>
+    <button class="ghost" id="btnFermer">Fermer</button>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="voix" class="tab on">Voix</button>
+    <button role="tab" data-tab="perso" class="tab">Caractère</button>
+    <button role="tab" data-tab="cerveau" class="tab">Cerveau</button>
+    <button role="tab" data-tab="visage" class="tab">Visage</button>
+    <button role="tab" data-tab="n8n" class="tab">n8n</button>
+    <button role="tab" data-tab="memoire" class="tab">Mémoire</button>
+    <button role="tab" data-tab="app" class="tab">App</button>
+  </nav>
+
+  <!-- ── Voix ── -->
+  <section class="panel" data-panel="voix">
+    <fieldset>
+      <legend>Atelier voix</legend>
+      <div id="moteurVoix" class="moteur"></div>
+      <pre id="installLog" class="log" hidden></pre>
+      <p class="sub">Tes voix</p>
+      <ul id="listeVoix" class="voix-liste"></ul>
+
+      <div class="drop" id="drop">
+        <p><b>Ajouter une voix</b> : glisse ici un fichier audio (m4a, mp3, wav : 10 à 15 secondes de toi qui parles, sans musique), ou</p>
+        <div class="row">
+          <label class="file ghost">Choisir un fichier<input type="file" id="fichierVoix" accept="audio/*" hidden></label>
+          <button type="button" id="btnEnregistrer" class="ghost">Enregistrer au micro</button>
+        </div>
+        <div id="lecture" class="lecture" hidden>
+          <p class="note">Lis ce texte d'une voix naturelle, comme au micro du podcast :</p>
+          <blockquote id="texteALire"></blockquote>
+          <p class="rec"><span id="recTemps">0 s</span> · <button type="button" id="btnStopRec">Terminer</button></p>
+        </div>
+        <label>Nom de la voix <input id="nomVoix" value="Ma voix" maxlength="40"></label>
+        <p id="atelierMsg" class="note" role="status"></p>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Réglages de la voix</legend>
+      <label class="radio"><input type="radio" name="voixMode" value="integree"> Voix intégrée (ta voix clonée, dans Gaston)</label>
+      <label class="radio"><input type="radio" name="voixMode" value="mac"> Voix rapide <span class="x-sys">du Mac</span> (instantanée, mais pas ta voix)</label>
+      <label class="radio"><input type="radio" name="voixMode" value="voicestudio"> VoiceStudio (l'app à part, comme avant)</label>
+      <label>Qualité <input type="range" id="cfgQualite" min="8" max="32" step="4"> <output id="qualiteVal"></output></label>
+      <p class="note">Moins = plus rapide. 16 est un bon compromis.</p>
+      <label>Sensibilité du micro (mains libres) <input type="range" id="cfgSensibilite" min="1" max="5" step="1"> <output id="sensibiliteVal"></output></label>
+      <div class="vumetre" aria-hidden="true"><span id="vuNiveau"></span><i id="vuSeuil"></i></div>
+      <p class="note">Parle normalement : la barre doit dépasser le trait jaune quand tu parles, et rester dessous quand tu te tais. Si les bruits de la pièce le déclenchent, baisse la sensibilité.</p>
+      <label>Vitesse <input type="range" id="cfgVitesse" min="0.8" max="1.3" step="0.05"> <output id="vitesseVal"></output></label>
+      <label>Voix <span class="x-sys">du Mac</span> (secours) <input id="cfgVoixMac" maxlength="40" placeholder="Thomas"></label>
+      <label id="vsRow">Voix VoiceStudio <select id="cfgVoiceId"></select></label>
+      <button type="button" class="ghost" id="btnTestVoix">Tester</button>
+    </fieldset>
+  </section>
+
+  <!-- ── Caractère ── -->
+  <section class="panel" data-panel="perso" hidden>
+    <fieldset>
+      <legend>Ce qu'il reçoit vraiment</legend>
+      <p class="note">Le prompt complet, assemblé exactement comme le cerveau le lit au prochain message : ta personnalité de base, son langage, ce qu'il sait de toi et de n8n, ses souvenirs, puis son caractère du moment.</p>
+      <button type="button" class="ghost" id="btnVoirPrompt">Voir le prompt complet</button>
+      <pre id="promptComplet" class="log prompt" hidden></pre>
+    </fieldset>
+    <fieldset>
+      <legend>Son identité</legend>
+      <label>Ton prénom (pour qu'il sache à qui il parle) <input id="cfgUtilisateur" maxlength="40" autocomplete="given-name"></label>
+      <label>Son prénom à lui <input id="cfgNom" maxlength="40"></label>
+      <label>Mot de réveil (mains libres) <input id="cfgReveil" maxlength="40"></label>
+      <p class="sub">Niveau de langage</p>
+      <div class="seg" role="radiogroup" id="segLangage">
+        <button type="button" data-langage="poli">Poli</button>
+        <button type="button" data-langage="familier">Familier</button>
+        <button type="button" data-langage="fleuri">Fleuri (gros mots)</button>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Son caractère du moment (il évolue tout seul)</legend>
+      <p class="note">Après chaque conversation (quatre minutes de silence), il relit l'échange, apprend des choses sur toi et fait évoluer ce texte. Il te le dira la fois suivante. Ta personnalité de base (plus bas) passe toujours avant.</p>
+      <label class="radio"><input type="checkbox" id="cfgFige"> Figer son caractère (il continue d'apprendre des choses sur toi, mais ce texte ne bouge plus)</label>
+      <textarea id="cfgCaractere" rows="6"></textarea>
+      <p class="sub">Ses idées en réserve</p>
+      <textarea id="cfgIdees" rows="3" placeholder="Une idée par ligne"></textarea>
+      <p class="sub">Journal de ses changements</p>
+      <ul id="journal" class="memoire"></ul>
+      <div class="row">
+        <button type="button" class="ghost" id="btnReflechir">Lui faire relire la conversation maintenant</button>
+        <button type="button" class="link" id="btnCaractereZero">repartir de zéro</button>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Personnalité de base <button type="button" class="link" data-defaut="personnalite">remettre par défaut</button></legend>
+      <p class="note">C'est la règle numéro un. Elle est enregistrée dans le fichier <code id="fichierPerso">~/.assistant-daron/personnalite.md</code> : tu peux aussi la modifier dans TextEdit, elle est relue à chaque message. Changer ce texte démarre une nouvelle conversation.</p>
+      <textarea id="cfgPerso" rows="14"></textarea>
+      <button type="button" class="ghost" id="btnOuvrirPerso">Ouvrir le fichier dans <span class="x-editeur">TextEdit</span></button>
+    </fieldset>
+  </section>
+
+  <!-- ── Cerveau ── -->
+  <section class="panel" data-panel="cerveau" hidden>
+    <fieldset>
+      <legend>Puissance</legend>
+      <p class="note" id="machineInfo"></p>
+      <div id="profils" class="profils"></div>
+      <pre id="profilLog" class="log" hidden></pre>
+    </fieldset>
+    <fieldset>
+      <legend>Conversation</legend>
+      <label>Silence avant qu'il réponde <input type="range" id="cfgSilence" min="350" max="1200" step="50"> <output id="silenceVal"></output></label>
+      <p class="note">Plus court = il répond plus vite, mais il risque de te couper si tu marques une pause.</p>
+      <label class="radio"><input type="checkbox" id="cfgCoupure"> En mains libres, je peux lui couper la parole en parlant</label>
+    </fieldset>
+    <fieldset>
+      <legend>Son cerveau</legend>
+      <div id="cerveaux" class="cerveaux"></div>
+      <label>Ou un autre modèle Ollama <input id="cfgModele" list="listeModeles" maxlength="100"><datalist id="listeModeles"></datalist></label>
+      <pre id="pullLog" class="log" hidden></pre>
+    </fieldset>
+  </section>
+
+  <!-- ── Visage ── -->
+  <section class="panel" data-panel="visage" hidden>
+    <fieldset>
+      <legend>Ton visage en 3D</legend>
+      <p class="note" id="visageEtat"></p>
+      <div class="drop" id="dropVisage">
+        <p><b id="visageDropTitre">Remplacer par un autre scan</b> (facultatif) : glisse ici un fichier FBX, GLB, OBJ, PLY ou USDZ, ou</p>
+        <div class="row"><label class="file ghost">Choisir un fichier<input type="file" id="fichierVisage" accept=".fbx,.glb,.gltf,.obj,.ply,.usdz" hidden></label></div>
+        <p id="visageMsg" class="note" role="status"></p>
+      </div>
+    </fieldset>
+    <fieldset id="visageReglages" hidden>
+      <legend>Réglages du visage</legend>
+      <label class="radio"><input type="checkbox" id="cfgVisageActif"> Afficher mon visage (sinon l'orbe)</label>
+      <p class="note">Si ta tête est de travers ou de dos, tourne-la ici. Ferme les réglages pour voir le résultat.</p>
+      <label>Tourner gauche / droite <input type="range" id="cfgRotY" min="-180" max="180" step="5"> <output id="rotYVal"></output></label>
+      <label>Pencher avant / arrière <input type="range" id="cfgRotX" min="-180" max="180" step="5"> <output id="rotXVal"></output></label>
+      <label>Incliner sur le côté <input type="range" id="cfgRotZ" min="-180" max="180" step="5"> <output id="rotZVal"></output></label>
+      <label>Hauteur de la bouche <input type="range" id="cfgBouche" min="0.1" max="0.7" step="0.01"> <output id="boucheVal"></output></label>
+      <p class="note">La partie sous ce trait bouge quand il parle. Elle est placée toute seule sous le nez ; <button type="button" class="link" id="btnBoucheAuto">revenir au réglage automatique</button>.</p>
+      <button type="button" class="ghost" id="btnSupprVisage">Revenir à mon scan d'origine</button>
+    </fieldset>
+  </section>
+
+  <!-- ── n8n ── -->
+  <section class="panel" data-panel="n8n" hidden>
+    <fieldset>
+      <legend>n8n</legend>
+      <label>Adresse du serveur MCP <input id="cfgN8nUrl" placeholder="https://ton-n8n.pikapod.net/mcp-server/http"></label>
+      <label>Jeton d'accès MCP <input id="cfgN8nJeton" type="password" autocomplete="off" placeholder="colle le jeton ici"></label>
+      <p class="note">Dans n8n : Settings, puis « n8n MCP » : copie l'adresse et le jeton.</p>
+      <p class="sub">Workflows lançables à la voix (toujours avec confirmation)</p>
+      <div id="cfgAutorises" class="checks"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Ce qu'il sait de toi et de n8n <button type="button" class="link" data-defaut="habitudes">remettre par défaut</button></legend>
+      <textarea id="cfgHabitudes" rows="12"></textarea>
+    </fieldset>
+  </section>
+
+  <!-- ── Mémoire ── -->
+  <section class="panel" data-panel="memoire" hidden>
+    <fieldset>
+      <legend>Ce qu'il a retenu</legend>
+      <ul id="memoire" class="memoire"></ul>
+      <button type="button" class="ghost" id="btnOublier">Oublier la conversation en cours</button>
+    </fieldset>
+  </section>
+
+  <!-- ── App ── -->
+  <section class="panel" data-panel="app" hidden>
+    <fieldset>
+      <legend>L'app</legend>
+      <p>Version <b id="version">?</b></p>
+      <div id="appMac" hidden>
+        <label class="radio"><input type="checkbox" id="cfgLogin"> Lancer Gaston à l'ouverture de session</label>
+        <label class="radio"><input type="checkbox" id="cfgDessus"> Fenêtre toujours au premier plan</label>
+        <p class="note">Raccourci global : <kbd id="raccourci">⌥ + Espace</kbd> pour lui parler depuis n'importe quelle app.</p>
+        <button type="button" id="btnMaj">Installer une mise à jour…</button>
+        <p class="note">Une mise à jour, c'est un petit fichier <code>.gaston</code> : glisse-le sur la fenêtre, ou choisis-le ici. Tes voix, ses souvenirs et ses réglages sont gardés.</p>
+      </div>
+      <p id="appWeb" class="note">Tu utilises Gaston dans le navigateur. L'app ajoute une vraie fenêtre, le raccourci global et les mises à jour en un clic.</p>
+    </fieldset>
+  </section>
+
+  <div class="drawer-foot">
+    <span id="saveMsg" role="status"></span>
+    <button id="btnSave">Enregistrer</button>
+  </div>
+</aside>
+
+<div class="accueil" id="accueil" hidden>
+  <form class="accueil-carte" id="accueilForm" autocomplete="off">
+    <p class="accueil-sur">Bienvenue</p>
+    <h1>On fait connaissance&nbsp;?</h1>
+    <p class="note">Tout reste sur cet ordinateur. Tu pourras tout changer plus tard dans les réglages.</p>
+    <label>Ton prénom <input id="accPrenom" maxlength="40" required autocomplete="given-name" placeholder="Camille"></label>
+    <label>Le nom de ton assistant <input id="accNom" maxlength="40" value="Gaston"></label>
+    <p class="note">C'est aussi le mot qui le réveille en mode mains libres : choisis un prénom court et facile à dire.</p>
+    <p class="sub">Comment il te parle</p>
+    <div class="seg" role="radiogroup" id="accLangage">
+      <button type="button" data-langage="poli" class="on">Poli</button>
+      <button type="button" data-langage="familier">Familier</button>
+      <button type="button" data-langage="fleuri">Fleuri (gros mots)</button>
+    </div>
+    <p class="sub">Sa puissance</p>
+    <p class="note" id="accMachine"></p>
+    <div class="profils" id="accProfils"></div>
+    <p class="note">n8n est facultatif : tu pourras le relier plus tard dans l'onglet n8n.</p>
+    <button type="submit" id="accGo">C'est parti</button>
+  </form>
+</div>
+
+<div class="dropzone" id="dropMaj" hidden><p>Lâche le fichier <b>.gaston</b> pour mettre Gaston à jour</p></div>
+
+
+<script src="orbe.js"></script>
+<script type="module" src="visage.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

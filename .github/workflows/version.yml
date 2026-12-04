@@ -1,0 +1,58 @@
+# Publie une version : pousse un tag v2.5.0 (identique à moteur/package.json)
+# et GitHub fabrique Gaston pour Mac et Windows, puis publie la version.
+name: Version
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fabriquer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Le tag correspond à la version du moteur
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          V=$(node -p "require('./moteur/package.json').version")
+          if [ "v$V" != "$GITHUB_REF_NAME" ]; then
+            echo "Le tag $GITHUB_REF_NAME ne correspond pas à moteur/package.json ($V)."; exit 1
+          fi
+
+      - name: Tests du moteur
+        working-directory: moteur
+        run: npm test
+
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: electron-${{ hashFiles('scripts/fabriquer.sh') }}
+
+      - name: Fabriquer Gaston pour Mac et Windows
+        run: bash scripts/fabriquer.sh
+        env:
+          GASTON_MOTS_INTERDITS: ${{ secrets.GASTON_MOTS_INTERDITS }}
+
+      - name: Garder les fichiers (lancement manuel)
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: gaston
+          path: dist/*
+
+      - name: Publier la version
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "Gaston ${GITHUB_REF_NAME#v}" \
+            --notes-file .github/notes-de-version.md
