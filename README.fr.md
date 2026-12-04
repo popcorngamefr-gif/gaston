@@ -107,6 +107,10 @@ L'app que tu installes (dossier [`coquille/`](coquille/)) est une simple fenêtr
 
 Ouvrir une app, régler le volume, piloter la musique. Sur Mac, il crée aussi des rappels et lance des Raccourcis Apple. Sur Windows, ses actions passent par PowerShell, et ce que tu dis n'est jamais collé dans un script. **Toujours après un oui de ta part.** En option, il peut lire et lancer tes workflows [n8n](https://n8n.io).
 
+## Aller plus loin
+
+Changer de cerveau (n'importe quel modèle Ollama), réécrire sa personnalité, gérer sa mémoire, ajouter des voix et un visage 3D, le brancher à des centaines de services avec [n8n](https://n8n.io), régler ports et dossiers : tout est dans [docs/ALLER-PLUS-LOIN.md](docs/ALLER-PLUS-LOIN.md#français).
+
 ## Le dépôt
 
 ```
@@ -119,6 +123,7 @@ coquille/       l'app (Electron) : fenêtre, icône, raccourci, mises à jour
 installation/   les installeurs et modes d'emploi (Mac, et windows/)
 scripts/        fabrication de l'app et vérification des données perso
 .github/        les fabrications automatiques (GitHub Actions)
+docs/           aller plus loin : modèles, personnalité, n8n, réglages
 ```
 
 ## Comment l'app est fabriquée

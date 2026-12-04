@@ -109,6 +109,10 @@ The app you install ([`coquille/`](coquille/), "the shell") is a plain [Electron
 
 Open an app, set the volume, control music. On Mac it also creates reminders and runs Apple Shortcuts. On Windows, actions go through PowerShell, and what you say is never pasted into a script. **Always after your yes.** Optionally, it can read and run your [n8n](https://n8n.io) workflows.
 
+## Going further
+
+Change the brain (any Ollama model), rewrite the personality, manage its memory, add voices and a 3D face, connect hundreds of services through [n8n](https://n8n.io), tune ports and paths: everything is in [docs/ALLER-PLUS-LOIN.md](docs/ALLER-PLUS-LOIN.md#english).
+
 ## The repository
 
 ```
@@ -121,6 +125,7 @@ coquille/       the app (Electron): window, tray icon, shortcut, updates
 installation/   installers and user guides (Mac, and windows/)
 scripts/        builds the apps and checks for personal data
 .github/        automated builds (GitHub Actions)
+docs/           going further: models, personality, n8n, settings
 ```
 
 The code and its comments are in French. That is on purpose: Gaston is also meant to be read and learned from by French speakers.
